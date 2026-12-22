@@ -86,3 +86,68 @@ td{color:#b9c5d7}tr:last-child td{border-bottom:0}
 .history-message.from-other{align-self:flex-end;background:#18251f;border-color:#2c4a3c}
 .history-sender{font-size:10px;color:#91a9c8;margin-bottom:7px}.history-body{font-size:13px;color:#e2eaf5;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 .history-message time{display:block;font-size:9px;color:#71839b;margin-top:8px}.history-empty{width:100%;height:auto;min-height:100px}
+
+
+/* Installed mobile admin companion app */
+:root{color-scheme:dark}
+html,body,#root{min-height:100%;min-height:100dvh}
+body{overscroll-behavior-y:contain}
+button,input{touch-action:manipulation}
+button{min-height:40px}
+.mobile-tabbar{display:none}
+@media(max-width:700px){
+  .app-shell{min-height:100dvh;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .sidebar{display:flex;position:fixed;inset:0 0 auto;height:58px;width:100%;z-index:50;flex-direction:row;align-items:center;padding:8px 14px;border-right:0;border-bottom:1px solid #1b2230;background:rgba(8,11,18,.96);backdrop-filter:blur(16px)}
+  .sidebar .brand{padding:0;gap:9px}.brand-mark{width:32px;height:32px;border-radius:10px;font-size:18px}
+  .sidebar .brand strong{font-size:13px}.sidebar .brand span{font-size:8px}
+  .workspace-label,.sidebar>.nav-item,.sidebar-bottom{display:none}
+  .mobile-tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:100;justify-content:space-around;gap:2px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(10,14,22,.97);border-top:1px solid #263143;backdrop-filter:blur(18px)}
+  .mobile-tabbar button{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:transparent;border:0;color:#75849a;border-radius:10px;padding:5px 2px;min-width:0;min-height:48px}
+  .mobile-tabbar button span{font-size:9px;white-space:nowrap}
+  .mobile-tabbar button.active{color:#a9c8ff;background:#17243a}
+  .main-area{width:100%;padding-top:58px}
+  .topbar{height:52px;padding:0 14px;background:transparent;border-bottom:0}
+  .content{padding:18px 14px 24px}
+  .welcome-row{margin-bottom:20px;gap:12px}
+  h1{font-size:25px;letter-spacing:-.8px}
+  .status-pill{font-size:10px;padding:7px 10px}
+  .notice{padding:13px;margin-bottom:22px}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .stat-card{padding:13px;border-radius:12px}
+  .stat-top{font-size:10px;gap:6px}
+  .stat-icon{width:27px;height:27px}
+  .stat-value{font-size:22px;margin:15px 0 6px}
+  .stat-note{font-size:9px}
+  .section-heading{gap:10px;align-items:flex-start}
+  .section-heading h2{font-size:16px}
+  .section-heading p{font-size:10px;line-height:1.5}
+  .search-form{position:sticky;top:55px;z-index:20;padding:8px;background:#080b12;flex-direction:row}
+  .search-form input{min-width:0;flex:1;font-size:16px;padding:12px}
+  .search-form .primary-button{padding:10px}
+  .table-wrap{border:0;background:transparent;overflow:visible}
+  table,thead,tbody,tr,th,td{display:block;min-width:0}
+  table{width:100%}
+  thead{display:none}
+  tbody{display:grid;gap:10px}
+  tr{background:#101722;border:1px solid #253247;border-radius:13px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  td{padding:0;border:0;font-size:11px;overflow-wrap:anywhere}
+  td:nth-child(1),td:nth-child(2){grid-column:1/-1}
+  td:nth-child(1)>div:first-child{font-size:14px;font-weight:700;color:#e1eaf7}
+  td:nth-child(2){color:#8d9eb7}
+  td:nth-child(n+6){display:flex;align-items:center}
+  td .period-button{width:100%;justify-content:center;min-height:42px;font-size:10px;padding:8px}
+  .profile-modal-backdrop{padding:0;align-items:end}
+  .profile-modal{width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border-bottom:0}
+  .profile-modal-close{min-height:42px;padding:10px 15px}
+  .profile-preview{gap:14px}
+  .profile-preview-photo,.profile-preview-placeholder{height:240px}
+  .profile-detail-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .profile-detail-grid>div{padding:10px}
+  .profile-detail-grid strong{font-size:11px}
+  .conversation-item{min-height:76px;padding:13px}
+  .conversation-item>div{align-items:flex-start;flex-direction:column;gap:5px}
+  .history-message{max-width:94%}
+  .messages-scroll{max-height:55dvh}
+  footer{font-size:9px;line-height:1.7;margin-top:24px}
+}
+@media(max-width:380px){.mobile-tabbar button span{font-size:8px}.stats-grid{gap:7px}.stat-card{padding:11px}.profile-detail-grid{grid-template-columns:1fr}}
