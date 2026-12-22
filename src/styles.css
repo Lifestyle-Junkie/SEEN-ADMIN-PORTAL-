@@ -162,3 +162,5 @@ button{min-height:40px}
 
 .account-type-pill{display:inline-flex;align-items:center;border:1px solid #2a3b54;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap;color:#a8c5f5;background:#142039}
 .account-type-pill.is-bot{color:#d3b6ff;background:#24183a;border-color:#4d3474}
+
+.stat-card-clickable{cursor:pointer;transition:transform .15s,border-color .15s}.stat-card-clickable:hover,.stat-card-clickable:focus-visible{border-color:#527db8;transform:translateY(-2px);outline:none}.member-name-button{padding:0;border:0;background:transparent;color:#e1eaf7;font-weight:700;text-align:left;cursor:pointer;min-height:0}.member-name-button:hover,.member-name-button:focus-visible{color:#91b9ff;text-decoration:underline;outline:none}.profile-modal-actions{display:flex;justify-content:flex-start;margin:18px 0 8px}.profile-modal-actions .primary-button{min-height:42px}
