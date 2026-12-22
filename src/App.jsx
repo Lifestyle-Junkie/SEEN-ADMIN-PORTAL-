@@ -59,6 +59,24 @@ export default function App() {
 
   useEffect(() => { if (token) loadData(token); }, [token, loadData]);
 
+  // Refresh the selected conversation while its history modal is open so new messages
+  // and demo-bot replies appear without manually closing and reopening the history.
+  useEffect(() => {
+    if (!token || !historyMember || !selectedConversation) return;
+    let stopped = false;
+    const refreshMessages = async () => {
+      try {
+        const result = await api("/api/admin-portal/conversations/" + encodeURIComponent(selectedConversation.id) + "/messages", token);
+        if (!stopped) setMessages(result.messages || []);
+      } catch (e) {
+        if (!stopped) setError(e.message);
+      }
+    };
+    refreshMessages();
+    const intervalId = window.setInterval(refreshMessages, 2500);
+    return () => { stopped = true; window.clearInterval(intervalId); };
+  }, [token, historyMember, selectedConversation]);
+
   useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/SEEN-ADMIN-PORTAL-/sw.js").catch(() => {}); }, []);
 
   async function signIn(event) {
