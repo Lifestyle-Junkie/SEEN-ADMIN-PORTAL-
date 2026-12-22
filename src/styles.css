@@ -151,3 +151,11 @@ button{min-height:40px}
   footer{font-size:9px;line-height:1.7;margin-top:24px}
 }
 @media(max-width:380px){.mobile-tabbar button span{font-size:8px}.stats-grid{gap:7px}.stat-card{padding:11px}.profile-detail-grid{grid-template-columns:1fr}}
+
+/* Mobile primary tabs + secondary hamburger actions */
+.mobile-more-menu{display:none}
+@media(max-width:700px){
+  .mobile-more-menu{display:grid;position:fixed;top:58px;left:12px;z-index:120;min-width:205px;padding:8px;background:#111824;border:1px solid #2a3a52;border-radius:13px;box-shadow:0 16px 50px #0009;gap:3px}
+  .mobile-more-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:#b8c7dd;border:0;border-radius:9px;padding:11px 12px;min-height:44px;font-size:12px}
+  .mobile-more-menu button:hover,.mobile-more-menu button:focus{background:#1a2a43;color:#a9c8ff}
+}
