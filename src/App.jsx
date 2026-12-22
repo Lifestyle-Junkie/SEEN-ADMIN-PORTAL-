@@ -41,10 +41,10 @@ export default function App() {
       setAdmin(identity.admin);
       const [stats, memberData, auditData] = await Promise.all([
         api("/api/admin-portal/overview", activeToken),
-        api("/api/admin-portal/users?page=1&limit=25", activeToken),
+        api("/api/admin-portal/users?page=1&limit=100", activeToken),
         api("/api/admin-portal/audit-logs?limit=25", activeToken)
       ]);
-      setOverview(stats.overview || emptyOverview); setUsers(memberData.users || []); setLogs(auditData.logs || []);
+      setOverview(stats.overview || emptyOverview);\n      let allMembers = memberData.users || [];\n      for (let page = 2; page <= (memberData.pagination?.pages || 1); page++) {\n        const nextPage = await api(`/api/admin-portal/users?page=${page}&limit=100`, activeToken);\n        allMembers = allMembers.concat(nextPage.users || []);\n      }\n      setUsers(allMembers); setLogs(auditData.logs || []);
       setNotice("Authenticated with separate Admin Portal access.");
     } catch (e) {
       setError(e.message); sessionStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null);
