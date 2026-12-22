@@ -159,3 +159,6 @@ button{min-height:40px}
   .mobile-more-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:#b8c7dd;border:0;border-radius:9px;padding:11px 12px;min-height:44px;font-size:12px}
   .mobile-more-menu button:hover,.mobile-more-menu button:focus{background:#1a2a43;color:#a9c8ff}
 }
+
+.account-type-pill{display:inline-flex;align-items:center;border:1px solid #2a3b54;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap;color:#a8c5f5;background:#142039}
+.account-type-pill.is-bot{color:#d3b6ff;background:#24183a;border-color:#4d3474}
