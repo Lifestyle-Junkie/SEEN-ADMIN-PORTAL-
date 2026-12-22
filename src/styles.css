@@ -172,3 +172,5 @@ button{min-height:40px}
 .member-name-label{font-size:13px;font-weight:700;color:#e1eaf7}
 .member-open-hint{font-size:9px;color:#8fb5f4;opacity:.85}
 .member-name-button:hover .member-open-hint,.member-name-button:focus-visible .member-open-hint{opacity:1;text-decoration:underline}
+
+.dashboard-stat-action{width:100%;text-align:left;color:inherit;font:inherit;display:block;cursor:pointer}.dashboard-stat-action:focus-visible{outline:2px solid #78aaff;outline-offset:3px}
