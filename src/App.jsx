@@ -61,12 +61,29 @@ export default function App() {
 
   // Refresh the selected conversation while its history modal is open so new messages
   // and demo-bot replies appear without manually closing and reopening the history.
+  // Keep the member's conversation list current while the history modal is open.
+  useEffect(() => {
+    if (!token || !historyMember || selectedConversation) return;
+    let stopped = false;
+    const refreshConversations = async () => {
+      try {
+        const result = await api("/api/admin-portal/users/" + encodeURIComponent(historyMember.id) + "/message-history?live=1", token);
+        if (!stopped) setConversations(result.conversations || []);
+      } catch (e) {
+        if (!stopped) setError(e.message);
+      }
+    };
+    refreshConversations();
+    const intervalId = window.setInterval(refreshConversations, 5000);
+    return () => { stopped = true; window.clearInterval(intervalId); };
+  }, [token, historyMember, selectedConversation]);
+
   useEffect(() => {
     if (!token || !historyMember || !selectedConversation) return;
     let stopped = false;
     const refreshMessages = async () => {
       try {
-        const result = await api("/api/admin-portal/conversations/" + encodeURIComponent(selectedConversation.id) + "/messages", token);
+        const result = await api("/api/admin-portal/conversations/" + encodeURIComponent(selectedConversation.id) + "/messages?live=1", token);
         if (!stopped) setMessages(result.messages || []);
       } catch (e) {
         if (!stopped) setError(e.message);
