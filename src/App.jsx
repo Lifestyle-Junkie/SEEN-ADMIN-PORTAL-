@@ -52,6 +52,8 @@ export default function App() {
 
   useEffect(() => { if (token) loadData(token); }, [token, loadData]);
 
+  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/SEEN-ADMIN-PORTAL-/sw.js").catch(() => {}); }, []);
+
   async function signIn(event) {
     event.preventDefault(); setBusy(true); setError("");
     try {
@@ -167,9 +169,10 @@ export default function App() {
     <aside className="sidebar"><div className="brand"><div className="brand-mark">S</div><div><strong>SEEN</strong><span>ADMIN PORTAL</span></div></div>
       <div className="workspace-label">WORKSPACE</div>
       {nav.map(([label, Icon])=><button key={label} className={`nav-item ${section===label?"active":""}`} onClick={()=>setSection(label)}><Icon size={18}/> {label}</button>)}
+      <nav className="mobile-tabbar" aria-label="Admin app navigation">{nav.map(([label, Icon])=><button key={label} className={section===label?"active":""} onClick={()=>setSection(label)}><Icon size={19}/><span>{label==="Overview"?"Home":label==="Security Logs"?"Logs":label==="Points & Plans"?"Points":label==="AI Monitor"?"AI":label}</span></button>)}</nav>
       <div className="sidebar-bottom"><div className="secure-icon"><LockKeyhole size={16}/></div><div><strong>{admin.role}</strong><span>{admin.username}</span></div></div>
     </aside>
-    <main className="main-area"><header className="topbar"><button className="mobile-menu" aria-label="Menu"><Menu size={20}/></button><div className="breadcrumb">SEEN <span>/</span> {section}</div><div className="top-actions"><button className="icon-button" onClick={()=>loadData(token)} title="Refresh"><RefreshCw size={18}/></button><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={18}/></button><div className="avatar">{admin.username[0].toUpperCase()}</div></div></header>
+    <main className="main-area"><header className="topbar"><button className="mobile-menu" aria-label="Menu" onClick={()=>setSection("Members")}><Menu size={20}/></button><div className="breadcrumb">SEEN <span>/</span> {section}</div><div className="top-actions"><button className="icon-button" onClick={()=>loadData(token)} title="Refresh"><RefreshCw size={18}/></button><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={18}/></button><div className="avatar">{admin.username[0].toUpperCase()}</div></div></header>
       <section className="content"><div className="welcome-row"><div><div className="eyebrow">CONTROL CENTER</div><h1>{section==="Overview"?"Admin overview":section}</h1><p>Live data from the SEEN Railway backend.</p></div><div className="status-pill"><span className="status-dot online-dot"/> API connected <span className="status-divider"/> Admin</div></div>
         {error && <div className="error-message">{error}</div>}
         <div className="notice"><ShieldCheck size={20}/><div><strong>{notice}</strong><p>Separate Admin Portal authentication. Points grants are enabled and recorded in the admin audit log.</p></div></div>
