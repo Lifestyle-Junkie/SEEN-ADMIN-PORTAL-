@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, Bot, ShieldCheck, Users, Wallet, Settings, Search, LockKeyhole, Menu, RefreshCw, LogOut } from "lucide-react";
+import { Activity, ArrowUpRight, Bot, ShieldCheck, Users, Wallet, Settings, Search, LockKeyhole, Menu, RefreshCw, LogOut, MessageSquare } from "lucide-react";
 
 const API_BASE = (import.meta.env.VITE_SEEN_API_URL || "https://seen-api-production-58aa46fe.up.railway.app").replace(/\/$/, "");
 const emptyOverview = { total_users: "—", active_users: "—", disabled_users: "—", new_users_7d: "—", total_reviews: "—", total_matches: "—", active_memberships: "—", total_points_in_wallets: "—" };
@@ -23,6 +23,10 @@ export default function App() {
   const [users, setUsers] = useState([]);
   const [logs, setLogs] = useState([]);
   const [selectedProfile, setSelectedProfile] = useState(null);
+  const [historyMember, setHistoryMember] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [selectedConversation, setSelectedConversation] = useState(null);
+  const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState("");
   const [section, setSection] = useState("Overview");
   const [busy, setBusy] = useState(false);
@@ -64,6 +68,25 @@ export default function App() {
       const result = await api("/api/admin-portal/users/" + encodeURIComponent(user.id) + "/profile", token);
       setSelectedProfile(result.memberProfile || null);
     } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+
+  async function viewMessageHistory(user) {
+    setBusy(true); setError(""); setHistoryMember(user); setSelectedConversation(null); setMessages([]);
+    try {
+      const result = await api("/api/admin-portal/users/" + encodeURIComponent(user.id) + "/message-history", token);
+      setConversations(result.conversations || []);
+    } catch (e) { setError(e.message); setHistoryMember(null); }
+    finally { setBusy(false); }
+  }
+
+  async function openConversation(conversation) {
+    setBusy(true); setError(""); setSelectedConversation(conversation);
+    try {
+      const result = await api("/api/admin-portal/conversations/" + encodeURIComponent(conversation.id) + "/messages", token);
+      setMessages(result.messages || []);
+    } catch (e) { setError(e.message); setSelectedConversation(null); }
     finally { setBusy(false); }
   }
 
@@ -154,9 +177,28 @@ export default function App() {
           <div className="stats-grid">{statCards.map(([label,value,Icon])=><article className="stat-card" key={label}><div className="stat-top"><span>{label}</span><div className="stat-icon"><Icon size={18}/></div></div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></article>)}</div>
           <div className="section-heading modules-heading"><div><h2>Additional metrics</h2><p>Membership, engagement, and review counts.</p></div></div>
           <div className="stats-grid">{[["Active subscriptions",overview.active_memberships],["Reviews",overview.total_reviews],["Matches",overview.total_matches],["Disabled accounts",overview.disabled_users]].map(([label,value])=><article className="stat-card" key={label}><div className="stat-top">{label}</div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></article>)}</div></>}
-        {section==="Members" && <><div className="section-heading"><div><h2>Member directory</h2><p>Search members and grant points directly to their SEEN wallets.</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search display name, @username, or email…" value={search} onChange={e=>setSearch(e.target.value)}/><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Points</th><th>Profile card</th><th>Account</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><div>{u.display_name||u.username||"—"}</div><div className="member-username">{u.username ? "@" + u.username : "No username yet"}</div></td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td><td><button className="period-button" disabled={busy} onClick={()=>grantPoints(u)}>Grant points <Wallet size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>viewProfile(u)}>View card <ArrowUpRight size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>deleteUser(u)}>Delete <ShieldCheck size={14}/></button></td></tr>)}</tbody></table></div></>}
+        {section==="Members" && <><div className="section-heading"><div><h2>Member directory</h2><p>Search members and grant points directly to their SEEN wallets.</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search display name, @username, or email…" value={search} onChange={e=>setSearch(e.target.value)}/><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Points</th><th>Profile card</th><th>Messages</th><th>Account</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><div>{u.display_name||u.username||"—"}</div><div className="member-username">{u.username ? "@" + u.username : "No username yet"}</div></td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td><td><button className="period-button" disabled={busy} onClick={()=>grantPoints(u)}>Grant points <Wallet size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>viewProfile(u)}>View card <ArrowUpRight size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>viewMessageHistory(u)}>History <MessageSquare size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>deleteUser(u)}>Delete <ShieldCheck size={14}/></button></td></tr>)}</tbody></table></div></>}
         {section==="Security Logs" && <><div className="section-heading"><div><h2>Admin audit log</h2><p>Recent admin audit log data.</p></div></div><div className="table-wrap"><table><thead><tr><th>Action</th><th>Actor</th><th>IP</th><th>Time</th></tr></thead><tbody>{logs.map(l=><tr key={l.id}><td>{l.action}</td><td>{l.actor_user_id}</td><td>{l.ip_address||"—"}</td><td>{new Date(l.created_at).toLocaleString()}</td></tr>)}</tbody></table></div></>}
         {["Points & Plans","AI Monitor","Settings"].includes(section) && <div className="notice"><Bot size={20}/><div><strong>This section is next in development</strong><p>Backend read endpoints and UI will be added before any privileged actions are enabled.</p></div></div>}
+
+        {historyMember && <div className="profile-modal-backdrop" onClick={()=>{setHistoryMember(null);setSelectedConversation(null);}}>
+          <section className="profile-modal chat-history-modal" role="dialog" aria-modal="true" aria-label="Member message history" onClick={e=>e.stopPropagation()}>
+            <button className="profile-modal-close" onClick={()=>{setHistoryMember(null);setSelectedConversation(null);}}>Close ✕</button>
+            <div className="eyebrow">PRIVATE ADMIN MESSAGE HISTORY</div>
+            <h2>{historyMember.display_name || historyMember.username || historyMember.email}</h2>
+            <p className="profile-modal-note">@{historyMember.username || "no username"} · Message records stored in Railway PostgreSQL. Admin access is audit logged.</p>
+            {!selectedConversation ? <div className="conversation-list">
+              {conversations.length===0 ? <div className="profile-preview-placeholder history-empty">No stored conversations found for this member.</div> : conversations.map(conversation=><button key={conversation.id} className="conversation-item" onClick={()=>openConversation(conversation)}>
+                <div><strong>{conversation.other_display_name || conversation.other_username || "Member"}</strong><span>@{conversation.other_username || "unknown"} · {conversation.message_count} messages</span></div>
+                <p>{conversation.latest_message || "No messages yet"}</p><small>{conversation.latest_message_at ? new Date(conversation.latest_message_at).toLocaleString() : "—"}</small>
+              </button>)}
+            </div> : <div className="messages-view"><button className="period-button" onClick={()=>setSelectedConversation(null)}>← Back to conversations</button><div className="messages-scroll">
+              {messages.map(message=><article key={message.id} className={\`history-message \${message.sender_id===historyMember.id?"from-member":"from-other"}\`}><div className="history-sender">{message.sender_display_name || message.sender_username || "Member"} {message.sender_id===historyMember.id?"(searched account)":""}</div><div className="history-body">{message.body}</div><time>{new Date(message.created_at).toLocaleString()}</time></article>)}
+              {messages.length===0 && <p className="profile-modal-note">No messages in this conversation yet.</p>}
+            </div></div>}
+          </section>
+        </div>}
+
         {selectedProfile && <div className="profile-modal-backdrop" onClick={()=>setSelectedProfile(null)}>
           <section className="profile-modal" role="dialog" aria-modal="true" aria-label="SEEN member profile card" onClick={e=>e.stopPropagation()}>
             <button className="profile-modal-close" onClick={()=>setSelectedProfile(null)}>Close ✕</button>
