@@ -56,6 +56,34 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+
+  async function grantPoints(user) {
+    const rawAmount = window.prompt("How many points should be granted to " + (user.display_name || user.username || user.email) + "?");
+    if (rawAmount === null) return;
+    const amount = Number(rawAmount.trim());
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) {
+      setError("Enter a whole number between 1 and 1,000,000."); return;
+    }
+    const reason = window.prompt("Reason for this points grant (required):");
+    if (reason === null) return;
+    if (reason.trim().length < 3) { setError("Please enter a reason of at least 3 characters."); return; }
+    if (!window.confirm("Grant " + amount.toLocaleString() + " points to " + user.email + "? This updates their live SEEN wallet.")) return;
+    setBusy(true); setError("");
+    try {
+      const result = await api("/api/admin-portal/users/" + encodeURIComponent(user.id) + "/points", token, {
+        method: "POST", body: JSON.stringify({ amount, reason: reason.trim() })
+      });
+      setNotice("Granted " + result.amount.toLocaleString() + " points to " + result.member.email + ". New balance: " + result.balance.toLocaleString() + ".");
+      const [stats, memberData, auditData] = await Promise.all([
+        api("/api/admin-portal/overview", token),
+        api("/api/admin-portal/users?page=1&limit=25&search=" + encodeURIComponent(search), token),
+        api("/api/admin-portal/audit-logs?limit=25", token)
+      ]);
+      setOverview(stats.overview || emptyOverview); setUsers(memberData.users || []); setLogs(auditData.logs || []);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
   async function searchUsers(event) {
     event.preventDefault(); setBusy(true); setError("");
     try { const result = await api(`/api/admin-portal/users?page=1&limit=25&search=${encodeURIComponent(search)}`, token); setUsers(result.users || []); }
@@ -92,12 +120,12 @@ export default function App() {
     <main className="main-area"><header className="topbar"><button className="mobile-menu" aria-label="Menu"><Menu size={20}/></button><div className="breadcrumb">SEEN <span>/</span> {section}</div><div className="top-actions"><button className="icon-button" onClick={()=>loadData(token)} title="Refresh"><RefreshCw size={18}/></button><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={18}/></button><div className="avatar">{admin.username[0].toUpperCase()}</div></div></header>
       <section className="content"><div className="welcome-row"><div><div className="eyebrow">CONTROL CENTER</div><h1>{section==="Overview"?"Admin overview":section}</h1><p>Live data from the SEEN Railway backend.</p></div><div className="status-pill"><span className="status-dot online-dot"/> API connected <span className="status-divider"/> Admin</div></div>
         {error && <div className="error-message">{error}</div>}
-        <div className="notice"><ShieldCheck size={20}/><div><strong>{notice}</strong><p>Separate Admin Portal authentication. Current features are read-only; moderation and points changes are not enabled yet.</p></div></div>
+        <div className="notice"><ShieldCheck size={20}/><div><strong>{notice}</strong><p>Separate Admin Portal authentication. Points grants are enabled and recorded in the admin audit log.</p></div></div>
         {section==="Overview" && <><div className="section-heading"><div><h2>Platform snapshot</h2><p>Current counts returned by protected admin endpoint.</p></div><button className="period-button" onClick={()=>loadData(token)}>{busy?"Loading…":"Refresh"} <ArrowUpRight size={15}/></button></div>
           <div className="stats-grid">{statCards.map(([label,value,Icon])=><article className="stat-card" key={label}><div className="stat-top"><span>{label}</span><div className="stat-icon"><Icon size={18}/></div></div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></article>)}</div>
           <div className="section-heading modules-heading"><div><h2>Additional metrics</h2><p>Membership, engagement, and review counts.</p></div></div>
           <div className="stats-grid">{[["Active subscriptions",overview.active_memberships],["Reviews",overview.total_reviews],["Matches",overview.total_matches],["Disabled accounts",overview.disabled_users]].map(([label,value])=><article className="stat-card" key={label}><div className="stat-top">{label}</div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></article>)}</div></>}
-        {section==="Members" && <><div className="section-heading"><div><h2>Member directory</h2><p>Search and review user account basics. No changes available yet.</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search email, name, or username…" value={search} onChange={e=>setSearch(e.target.value)}/><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.display_name||u.username||"—"}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div></>}
+        {section==="Members" && <><div className="section-heading"><div><h2>Member directory</h2><p>Search members and grant points directly to their SEEN wallets.</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search email, name, or username…" value={search} onChange={e=>setSearch(e.target.value)}/><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Points</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.display_name||u.username||"—"}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td><td><button className="period-button" disabled={busy} onClick={()=>grantPoints(u)}>Grant points <Wallet size={14}/></button></td></tr>)}</tbody></table></div></>}
         {section==="Security Logs" && <><div className="section-heading"><div><h2>Admin audit log</h2><p>Recent admin audit log data.</p></div></div><div className="table-wrap"><table><thead><tr><th>Action</th><th>Actor</th><th>IP</th><th>Time</th></tr></thead><tbody>{logs.map(l=><tr key={l.id}><td>{l.action}</td><td>{l.actor_user_id}</td><td>{l.ip_address||"—"}</td><td>{new Date(l.created_at).toLocaleString()}</td></tr>)}</tbody></table></div></>}
         {["Points & Plans","AI Monitor","Settings"].includes(section) && <div className="notice"><Bot size={20}/><div><strong>This section is next in development</strong><p>Backend read endpoints and UI will be added before any privileged actions are enabled.</p></div></div>}
         <footer>SEEN ADMIN <span>•</span> Protected Admin Portal session <span>•</span> Read-only first release</footer>
