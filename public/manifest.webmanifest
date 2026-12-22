@@ -1,0 +1,12 @@
+{
+  "name": "SEEN Admin Portal",
+  "short_name": "SEEN Admin",
+  "description": "Private administration companion app for SEEN",
+  "start_url": "/SEEN-ADMIN-PORTAL-/",
+  "scope": "/SEEN-ADMIN-PORTAL-/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080b12",
+  "theme_color": "#080b12",
+  "icons": [{ "src": "/SEEN-ADMIN-PORTAL-/seen-admin-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
