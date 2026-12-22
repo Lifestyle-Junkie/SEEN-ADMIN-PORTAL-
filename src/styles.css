@@ -164,3 +164,11 @@ button{min-height:40px}
 .account-type-pill.is-bot{color:#d3b6ff;background:#24183a;border-color:#4d3474}
 
 .stat-card-clickable{cursor:pointer;transition:transform .15s,border-color .15s}.stat-card-clickable:hover,.stat-card-clickable:focus-visible{border-color:#527db8;transform:translateY(-2px);outline:none}.member-name-button{padding:0;border:0;background:transparent;color:#e1eaf7;font-weight:700;text-align:left;cursor:pointer;min-height:0}.member-name-button:hover,.member-name-button:focus-visible{color:#91b9ff;text-decoration:underline;outline:none}.profile-modal-actions{display:flex;justify-content:flex-start;margin:18px 0 8px}.profile-modal-actions .primary-button{min-height:42px}
+
+/* Make the member identity itself an unmistakable, full-area profile-card action */
+.member-profile-cell{min-width:150px}
+.member-name-button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:7px 8px;margin:-7px -8px;border-radius:9px;min-height:58px}
+.member-name-button:hover,.member-name-button:focus-visible{background:#17243a;text-decoration:none}
+.member-name-label{font-size:13px;font-weight:700;color:#e1eaf7}
+.member-open-hint{font-size:9px;color:#8fb5f4;opacity:.85}
+.member-name-button:hover .member-open-hint,.member-name-button:focus-visible .member-open-hint{opacity:1;text-decoration:underline}
