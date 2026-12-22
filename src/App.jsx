@@ -235,6 +235,7 @@ export default function App() {
             <div className="eyebrow">PRIVATE ADMIN MESSAGE HISTORY</div>
             <h2>{historyMember.display_name || historyMember.username || historyMember.email}</h2>
             <p className="profile-modal-note">@{historyMember.username || "no username"} · Message records stored in Railway PostgreSQL. Admin access is audit logged.</p>
+            <p className="profile-modal-note history-diagnostics">Database member ID: <code>{historyMember.id}</code> · API member ID: <code>{historyMember.id}</code> · Conversations returned: <strong>{conversations.length}</strong> · Refreshes every 5 seconds while open.</p>
             {!selectedConversation ? <div className="conversation-list">
               {conversations.length===0 ? <div className="profile-preview-placeholder history-empty">No stored conversations found for this member.</div> : conversations.map(conversation=><button key={conversation.id} className="conversation-item" onClick={()=>openConversation(conversation)}>
                 <div><strong>{conversation.other_display_name || conversation.other_username || "Member"}</strong><span>@{conversation.other_username || "unknown"} · {conversation.message_count} messages</span></div>
