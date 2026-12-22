@@ -84,6 +84,25 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+
+  async function deleteUser(user) {
+    const label = user.display_name || user.username || user.email;
+    const typed = window.prompt("Permanent deletion: type DELETE to remove " + label + " (" + user.email + "). This cannot be undone.");
+    if (typed !== "DELETE") return;
+    setBusy(true); setError("");
+    try {
+      const result = await api("/api/admin-portal/users/" + encodeURIComponent(user.id), token, { method: "DELETE" });
+      setNotice("Deleted account " + result.user.email + ". The action was recorded in Security Logs.");
+      const [stats, memberData, auditData] = await Promise.all([
+        api("/api/admin-portal/overview", token),
+        api("/api/admin-portal/users?page=1&limit=25&search=" + encodeURIComponent(search), token),
+        api("/api/admin-portal/audit-logs?limit=25", token)
+      ]);
+      setOverview(stats.overview || emptyOverview); setUsers(memberData.users || []); setLogs(auditData.logs || []);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
   async function searchUsers(event) {
     event.preventDefault(); setBusy(true); setError("");
     try { const result = await api(`/api/admin-portal/users?page=1&limit=25&search=${encodeURIComponent(search)}`, token); setUsers(result.users || []); }
@@ -125,7 +144,7 @@ export default function App() {
           <div className="stats-grid">{statCards.map(([label,value,Icon])=><article className="stat-card" key={label}><div className="stat-top"><span>{label}</span><div className="stat-icon"><Icon size={18}/></div></div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></article>)}</div>
           <div className="section-heading modules-heading"><div><h2>Additional metrics</h2><p>Membership, engagement, and review counts.</p></div></div>
           <div className="stats-grid">{[["Active subscriptions",overview.active_memberships],["Reviews",overview.total_reviews],["Matches",overview.total_matches],["Disabled accounts",overview.disabled_users]].map(([label,value])=><article className="stat-card" key={label}><div className="stat-top">{label}</div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></article>)}</div></>}
-        {section==="Members" && <><div className="section-heading"><div><h2>Member directory</h2><p>Search members and grant points directly to their SEEN wallets.</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search email, name, or username…" value={search} onChange={e=>setSearch(e.target.value)}/><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Points</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.display_name||u.username||"—"}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td><td><button className="period-button" disabled={busy} onClick={()=>grantPoints(u)}>Grant points <Wallet size={14}/></button></td></tr>)}</tbody></table></div></>}
+        {section==="Members" && <><div className="section-heading"><div><h2>Member directory</h2><p>Search members and grant points directly to their SEEN wallets.</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search email, name, or username…" value={search} onChange={e=>setSearch(e.target.value)}/><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Points</th><th>Account</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.display_name||u.username||"—"}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td><td><button className="period-button" disabled={busy} onClick={()=>grantPoints(u)}>Grant points <Wallet size={14}/></button></td></tr>)}</tbody></table></div></>}
         {section==="Security Logs" && <><div className="section-heading"><div><h2>Admin audit log</h2><p>Recent admin audit log data.</p></div></div><div className="table-wrap"><table><thead><tr><th>Action</th><th>Actor</th><th>IP</th><th>Time</th></tr></thead><tbody>{logs.map(l=><tr key={l.id}><td>{l.action}</td><td>{l.actor_user_id}</td><td>{l.ip_address||"—"}</td><td>{new Date(l.created_at).toLocaleString()}</td></tr>)}</tbody></table></div></>}
         {["Points & Plans","AI Monitor","Settings"].includes(section) && <div className="notice"><Bot size={20}/><div><strong>This section is next in development</strong><p>Backend read endpoints and UI will be added before any privileged actions are enabled.</p></div></div>}
         <footer>SEEN ADMIN <span>•</span> Protected Admin Portal session <span>•</span> Read-only first release</footer>
