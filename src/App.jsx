@@ -15,7 +15,9 @@ async function api(path, token, options = {}) {
 }
 
 export default function App() {
-  const [token, setToken] = useState(() => sessionStorage.getItem("seen_admin_portal_token") || "");
+  // Persist the admin session on this device/browser, matching SEEN app behavior.
+  // The token is scoped to this browser profile; other devices/users must sign in separately.
+  const [token, setToken] = useState(() => localStorage.getItem("seen_admin_portal_token") || "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [admin, setAdmin] = useState(null);
@@ -54,7 +56,7 @@ export default function App() {
       setUsers(allMembers); setLogs(auditData.logs || []);
       setNotice("Authenticated with separate Admin Portal access.");
     } catch (e) {
-      setError(e.message); sessionStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null);
+      setError(e.message); localStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null);
     } finally { setBusy(false); }
   }, []);
 
@@ -101,7 +103,7 @@ export default function App() {
     event.preventDefault(); setBusy(true); setError("");
     try {
       const result = await api("/api/admin-portal/login", "", { method: "POST", body: JSON.stringify({ username, password }) });
-      sessionStorage.setItem("seen_admin_portal_token", result.token); setToken(result.token); setPassword(""); setNotice("Signed in. Loading admin data…");
+      localStorage.setItem("seen_admin_portal_token", result.token); setToken(result.token); setPassword(""); setNotice("Signed in. Loading admin data…");
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -217,7 +219,7 @@ export default function App() {
   }
 
   function signOut() {
-    sessionStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null); setUsers([]); setLogs([]);
+    localStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null); setUsers([]); setLogs([]);
   }
 
   const nav = [["Overview", Activity], ["Members", Users], ["Points & Plans", Wallet], ["AI Monitor", Bot], ["Security Logs", ShieldCheck], ["Settings", Settings]];
