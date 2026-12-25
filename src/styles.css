@@ -172,5 +172,16 @@ button{min-height:40px}
 .member-name-label{font-size:13px;font-weight:700;color:#e1eaf7}
 .member-open-hint{font-size:9px;color:#8fb5f4;opacity:.85}
 .member-name-button:hover .member-open-hint,.member-name-button:focus-visible .member-open-hint{opacity:1;text-decoration:underline}
+.sidebar-account{min-width:0;flex:1}
+.sidebar-signout{display:flex;align-items:center;gap:7px;margin-top:10px;padding:7px 9px;min-height:32px;border:1px solid #34445d;border-radius:8px;background:#111b2a;color:#a9c8ff;font-size:10px;cursor:pointer}
+.sidebar-signout:hover,.sidebar-signout:focus-visible{background:#1a2a43;border-color:#5278b5;color:#e0ebff}
+.membership-cell{display:flex;flex-direction:column;gap:9px;min-width:160px}
+.membership-current{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.membership-current>strong{font-size:11px;color:#dce8fa}
+.membership-status{font-size:9px;color:#9aa9bd;border:1px solid #344052;border-radius:999px;padding:3px 7px;background:#141c29}
+.membership-status.active{color:#79e0b4;border-color:#28644d;background:#10251e}
+.membership-current small{width:100%;font-size:9px;color:#8190a6}
+.membership-actions{display:flex;gap:6px;flex-wrap:wrap}
+.revoke-membership-button{color:#f0a3a3;border-color:#633b43;background:#25151a}
 
 .dashboard-stat-action{width:100%;text-align:left;color:inherit;font:inherit;display:block;cursor:pointer}.dashboard-stat-action:focus-visible{outline:2px solid #78aaff;outline-offset:3px}
