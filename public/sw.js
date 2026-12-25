@@ -1,4 +1,4 @@
-const CACHE_NAME = "seen-admin-shell-v2";
+const CACHE_NAME = "seen-admin-shell-v3";
 const APP_SHELL = ["/SEEN-ADMIN-PORTAL-/", "/SEEN-ADMIN-PORTAL-/manifest.webmanifest", "/SEEN-ADMIN-PORTAL-/seen-admin-icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
