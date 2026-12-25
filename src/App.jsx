@@ -184,21 +184,57 @@ export default function App() {
 
   async function manageMembership(user) {
     const label = user.display_name || user.username || user.email;
-    const plan = window.prompt("Membership for " + label + ": enter free, plus, or ultra.", "plus");
+    const plan = window.prompt("Grant or change membership for " + label + ": enter plus or ultra.", user.membership_plan === "ultra" ? "ultra" : "plus");
     if (plan === null) return;
     const normalizedPlan = plan.trim().toLowerCase();
-    if (!["free", "plus", "ultra"].includes(normalizedPlan)) { setError("Choose Free, Plus, or Ultra."); return; }
-    const reason = window.prompt("Reason for this membership change (required):", "Admin membership grant");
+    if (!["plus", "ultra"].includes(normalizedPlan)) { setError("Choose Plus or Ultra. Use Revoke to remove paid access."); return; }
+
+    const rawDuration = window.prompt("How long should " + normalizedPlan.toUpperCase() + " access last? Enter 7, 30, 90, 180, or 365 days. Enter 0 for no expiry.", "30");
+    if (rawDuration === null) return;
+    const durationDays = Number(rawDuration.trim());
+    if (!Number.isSafeInteger(durationDays) || ![0, 7, 30, 90, 180, 365].includes(durationDays)) {
+      setError("Choose 7, 30, 90, 180, or 365 days, or 0 for no expiry."); return;
+    }
+    const durationLabel = durationDays === 0 ? "no expiry" : durationDays + " days";
+    const reason = window.prompt("Reason for this membership grant (required):", "Admin membership grant");
     if (reason === null) return;
     if (reason.trim().length < 3) { setError("Please enter a reason of at least 3 characters."); return; }
-    if (!window.confirm((normalizedPlan === "free" ? "Remove paid access for " : "Grant " + normalizedPlan.toUpperCase() + " access to ") + label + "?")) return;
+    if (!window.confirm("Grant " + normalizedPlan.toUpperCase() + " access to " + label + " for " + durationLabel + "?")) return;
+
     setBusy(true); setError("");
     try {
       const result = await api("/api/admin-portal/users/" + encodeURIComponent(user.id) + "/membership", token, {
         method: "PATCH",
-        body: JSON.stringify({ plan: normalizedPlan, status: normalizedPlan === "free" ? "inactive" : "active", reason: reason.trim() })
+        body: JSON.stringify({ plan: normalizedPlan, status: "active", durationDays: durationDays === 0 ? null : durationDays, reason: reason.trim() })
       });
-      setNotice(normalizedPlan === "free" ? "Paid membership disabled for " + result.member.email + "." : normalizedPlan.toUpperCase() + " access is now active for " + result.member.email + ". Unlimited swipes are enabled.");
+      const expiry = result.membership.current_period_end
+        ? " It expires " + new Date(result.membership.current_period_end).toLocaleString() + "."
+        : " It has no scheduled expiry.";
+      setNotice(normalizedPlan.toUpperCase() + " access granted to " + result.member.email + "." + expiry);
+      const [stats, memberData, auditData] = await Promise.all([
+        api("/api/admin-portal/overview", token),
+        api("/api/admin-portal/users?page=1&limit=100&search=" + encodeURIComponent(search), token),
+        api("/api/admin-portal/audit-logs?limit=25", token)
+      ]);
+      setOverview(stats.overview || emptyOverview); setUsers(memberData.users || []); setLogs(auditData.logs || []);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function revokeMembership(user) {
+    const label = user.display_name || user.username || user.email;
+    const reason = window.prompt("Reason for revoking " + label + "'s paid membership (required):", "Admin membership revoked");
+    if (reason === null) return;
+    if (reason.trim().length < 3) { setError("Please enter a reason of at least 3 characters."); return; }
+    if (!window.confirm("Revoke paid membership for " + label + " immediately? They will return to the free access level.")) return;
+
+    setBusy(true); setError("");
+    try {
+      const result = await api("/api/admin-portal/users/" + encodeURIComponent(user.id) + "/membership/revoke", token, {
+        method: "POST",
+        body: JSON.stringify({ reason: reason.trim() })
+      });
+      setNotice("Paid membership revoked for " + result.member.email + ". The member is now on free access.");
       const [stats, memberData, auditData] = await Promise.all([
         api("/api/admin-portal/overview", token),
         api("/api/admin-portal/users?page=1&limit=100&search=" + encodeURIComponent(search), token),
@@ -272,7 +308,7 @@ export default function App() {
       <div className="workspace-label">WORKSPACE</div>
       {nav.map(([label, Icon])=><button key={label} className={`nav-item ${section===label?"active":""}`} onClick={()=>setSection(label)}><Icon size={18}/> {label}</button>)}
       <nav className="mobile-tabbar" aria-label="Admin app navigation">{mobileNav.map(([label, Icon, shortLabel])=><button key={label} className={(section===label || (label==="Messages" && section==="Messages"))?"active":""} onClick={()=>{setSection(label);setMobileMenuOpen(false);}}><Icon size={19}/><span>{shortLabel}</span></button>)}</nav>
-      <div className="sidebar-bottom"><div className="secure-icon"><LockKeyhole size={16}/></div><div><strong>{admin.role}</strong><span>{admin.username}</span></div></div>
+      <div className="sidebar-bottom"><div className="secure-icon"><LockKeyhole size={16}/></div><div className="sidebar-account"><strong>{admin.role}</strong><span>{admin.username}</span><button type="button" className="sidebar-signout" onClick={signOut}><LogOut size={14}/> Sign out</button></div></div>
     </aside>
     <main className="main-area"><header className="topbar"><button className="mobile-menu" aria-label="More admin actions" aria-expanded={mobileMenuOpen} onClick={()=>setMobileMenuOpen(v=>!v)}><Menu size={20}/></button><div className="breadcrumb">SEEN <span>/</span> {section}</div><div className="top-actions"><button className="icon-button" onClick={()=>loadData(token)} title="Refresh"><RefreshCw size={18}/></button><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={18}/></button><div className="avatar">{admin.username[0].toUpperCase()}</div></div></header>
       {mobileMenuOpen && <div className="mobile-more-menu"><button onClick={()=>{setSection("Points & Plans");setMobileMenuOpen(false);}}><Wallet size={17}/> Points & Plans</button><button onClick={()=>{setSection("AI Monitor");setMobileMenuOpen(false);}}><Bot size={17}/> AI Monitor</button><button onClick={()=>{loadData(token);setMobileMenuOpen(false);}}><RefreshCw size={17}/> Refresh data</button><button onClick={signOut}><LogOut size={17}/> Sign out</button></div>}
@@ -283,7 +319,7 @@ export default function App() {
           <div className="stats-grid">{statCards.map(([label,value,Icon])=><button type="button" className="stat-card stat-card-clickable dashboard-stat-action" key={label} onClick={()=>{setSection("Members");setSearch("");}} title="Click to open the Member Directory" aria-label={label + ": open Member Directory"}><div className="stat-top"><span>{label}</span><div className="stat-icon"><Icon size={18}/></div></div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></button>)}</div>
           <div className="section-heading modules-heading"><div><h2>Additional metrics</h2><p>Membership, engagement, and review counts.</p></div></div>
           <div className="stats-grid">{[["Active subscriptions",overview.active_memberships],["Reviews",overview.total_reviews],["Matches",overview.total_matches],["Disabled accounts",overview.disabled_users]].map(([label,value])=><article className="stat-card" key={label}><div className="stat-top">{label}</div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></article>)}</div></>}
-        {(section==="Members" || section==="Messages") && <><div className="section-heading"><div><h2>{section==="Messages"?"Member message history":"Member directory"}</h2><p>{section==="Messages"?"Choose a member to inspect their stored conversations.":"Search members and grant points directly to their SEEN wallets."}</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search display name, @username, or email…" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Filter account type" value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="all">All account types</option><option value="guest">Guest demo accounts</option><option value="registered">Registered accounts</option><option value="bot">Bot accounts</option></select><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Account type</th><th>Status</th><th>Joined</th><th>Points</th><th>Membership</th><th>Profile card</th><th>Messages</th><th>Account</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td className="member-profile-cell"><button type="button" className="member-name-button" onClick={(event)=>{event.stopPropagation();viewProfile(u);}} disabled={busy} title="Tap to open this member’s SEEN profile card"><span className="member-name-label">{u.display_name||u.username||"Unnamed member"}</span><span className="member-username">{u.username ? "@" + u.username : "No username yet"}</span><span className="member-open-hint">TAP TO OPEN PROFILE CARD ↗</span></button></td><td>{u.email}</td><td>{u.role}</td><td><span className={`account-type-pill ${u.account_type === "bot" ? "is-bot" : "is-user"}`}>{u.account_type === "bot" ? "Bot account" : "User account"}</span></td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td><td><button className="period-button" disabled={busy} onClick={()=>grantPoints(u)}>Grant points <Wallet size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>manageMembership(u)}>Manage access <ShieldCheck size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>viewProfile(u)}>View card <ArrowUpRight size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>viewMessageHistory(u)}>History <MessageSquare size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>deleteUser(u)}>Delete <ShieldCheck size={14}/></button></td></tr>)}</tbody></table></div></>}
+        {(section==="Members" || section==="Messages") && <><div className="section-heading"><div><h2>{section==="Messages"?"Member message history":"Member directory"}</h2><p>{section==="Messages"?"Choose a member to inspect their stored conversations.":"Search members and grant points directly to their SEEN wallets."}</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search display name, @username, or email…" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Filter account type" value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="all">All account types</option><option value="guest">Guest demo accounts</option><option value="registered">Registered accounts</option><option value="bot">Bot accounts</option></select><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Account type</th><th>Status</th><th>Joined</th><th>Points</th><th>Membership</th><th>Profile card</th><th>Messages</th><th>Account</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td className="member-profile-cell"><button type="button" className="member-name-button" onClick={(event)=>{event.stopPropagation();viewProfile(u);}} disabled={busy} title="Tap to open this member’s SEEN profile card"><span className="member-name-label">{u.display_name||u.username||"Unnamed member"}</span><span className="member-username">{u.username ? "@" + u.username : "No username yet"}</span><span className="member-open-hint">TAP TO OPEN PROFILE CARD ↗</span></button></td><td>{u.email}</td><td>{u.role}</td><td><span className={`account-type-pill ${u.account_type === "bot" ? "is-bot" : "is-user"}`}>{u.account_type === "bot" ? "Bot account" : "User account"}</span></td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td><td><button className="period-button" disabled={busy} onClick={()=>grantPoints(u)}>Grant points <Wallet size={14}/></button></td><td><div className="membership-cell"><div className="membership-current"><strong>{(u.membership_plan || "free").toUpperCase()}</strong><span className={u.membership_active ? "membership-status active" : "membership-status"}>{u.membership_active ? "Active" : u.membership_status === "active" ? "Expired" : "Free access"}</span><small>{u.membership_active ? (u.current_period_end ? "Ends " + new Date(u.current_period_end).toLocaleDateString() : "No expiry") : (u.current_period_end && u.membership_status === "active" ? "Ended " + new Date(u.current_period_end).toLocaleDateString() : "No paid access")}</small></div><div className="membership-actions"><button className="period-button" disabled={busy} onClick={()=>manageMembership(u)}>Grant / change <ShieldCheck size={14}/></button>{u.membership_status === "active" && u.membership_plan ? <button className="period-button revoke-membership-button" disabled={busy} onClick={()=>revokeMembership(u)}>Revoke <LogOut size={13}/></button> : null}</div></div></td><td><button className="period-button" disabled={busy} onClick={()=>viewProfile(u)}>View card <ArrowUpRight size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>viewMessageHistory(u)}>History <MessageSquare size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>deleteUser(u)}>Delete <ShieldCheck size={14}/></button></td></tr>)}</tbody></table></div></>}
         {section==="Security Logs" && <><div className="section-heading"><div><h2>Admin audit log</h2><p>Recent admin audit log data.</p></div></div><div className="table-wrap"><table><thead><tr><th>Action</th><th>Actor</th><th>IP</th><th>Time</th></tr></thead><tbody>{logs.map(l=><tr key={l.id}><td>{l.action}</td><td>{l.actor_user_id}</td><td>{l.ip_address||"—"}</td><td>{new Date(l.created_at).toLocaleString()}</td></tr>)}</tbody></table></div></>}
         {section==="Points & Plans" && <div className="notice"><Wallet size={20}/><div><strong>Points and membership controls are available in the Member Directory.</strong><p>Search for a member, then use Grant points or Manage access. Every change is applied to the live SEEN account and recorded in Security Logs.</p><button className="primary-button" onClick={()=>setSection("Members")}>Open Member Directory <Users size={16}/></button></div></div>}
         {["AI Monitor","Settings"].includes(section) && <div className="notice"><Bot size={20}/><div><strong>This section is next in development</strong><p>Backend read endpoints and UI will be added before any privileged actions are enabled.</p></div></div>}
