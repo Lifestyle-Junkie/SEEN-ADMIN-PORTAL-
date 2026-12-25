@@ -185,3 +185,7 @@ button{min-height:40px}
 .revoke-membership-button{color:#f0a3a3;border-color:#633b43;background:#25151a}
 
 .dashboard-stat-action{width:100%;text-align:left;color:inherit;font:inherit;display:block;cursor:pointer}.dashboard-stat-action:focus-visible{outline:2px solid #78aaff;outline-offset:3px}
+
+.points-actions{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:112px}
+.revoke-points-button{color:#f0a3a3;border-color:#633b43;background:#25151a}
+.revoke-points-button:hover,.revoke-points-button:focus-visible{background:#3a1c23;border-color:#9d5661;color:#ffdada}
