@@ -10,7 +10,11 @@ async function api(path, token, options = {}) {
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  if (!response.ok) {
+    const error = new Error(data.error || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -41,6 +45,11 @@ export default function App() {
     setBusy(true); setError("");
     try {
       const identity = await api("/api/admin-portal/me", activeToken);
+      // The API rotates the session on restore. Save the refreshed token without
+      // changing React state, which would otherwise trigger another restore cycle.
+      if (identity.sessionToken) {
+        try { localStorage.setItem("seen_admin_portal_token", identity.sessionToken); } catch {}
+      }
       setAdmin(identity.admin);
       const [stats, memberData, auditData] = await Promise.all([
         api("/api/admin-portal/overview", activeToken),
@@ -56,7 +65,14 @@ export default function App() {
       setUsers(allMembers); setLogs(auditData.logs || []);
       setNotice("Authenticated with separate Admin Portal access.");
     } catch (e) {
-      setError(e.message); localStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null);
+      setError(e.message);
+      // Only an explicit authentication failure should end the saved session.
+      // Network errors, rate limits, and temporary API failures must not sign out the admin.
+      if (e.status === 401 || e.status === 403) {
+        localStorage.removeItem("seen_admin_portal_token");
+        setToken("");
+        setAdmin(null);
+      }
     } finally { setBusy(false); }
   }, []);
 
@@ -225,6 +241,18 @@ export default function App() {
   const nav = [["Overview", Activity], ["Members", Users], ["Points & Plans", Wallet], ["AI Monitor", Bot], ["Security Logs", ShieldCheck], ["Settings", Settings]];
   const mobileNav = [["Overview", Activity, "Home"], ["Members", Users, "Members"], ["Messages", MessageSquare, "Messages"], ["Security Logs", ShieldCheck, "Audit"], ["Settings", Settings, "Settings"]];
   const statCards = [["Total members", overview.total_users, Users], ["Active members", overview.active_users, Activity], ["Points in wallets", overview.total_points_in_wallets, Wallet], ["New members (7d)", overview.new_users_7d, Bot]];
+
+  if (!admin && token) return <div className="login-shell">
+    <div className="login-card">
+      <div className="brand"><div className="brand-mark">S</div><div><strong>SEEN</strong><span>ADMIN PORTAL</span></div></div>
+      <div className="eyebrow">RESTORING PRIVATE SESSION</div>
+      <h1>Reconnecting to Admin Portal</h1>
+      <p>Your saved session is still on this device. A connection problem will not sign you out.</p>
+      {error && <div className="error-message">{error}</div>}
+      <button type="button" className="primary-button" disabled={busy} onClick={() => loadData(token)}>{busy ? "Reconnecting…" : "Retry connection"} <RefreshCw size={16}/></button>
+      <button type="button" className="period-button" onClick={signOut}>Sign out</button>
+    </div>
+  </div>;
 
   if (!admin) return <div className="login-shell">
     <form className="login-card" onSubmit={signIn}>
