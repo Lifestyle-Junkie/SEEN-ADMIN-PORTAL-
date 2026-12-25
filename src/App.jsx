@@ -151,7 +151,8 @@ export default function App() {
       const result = await api("/api/admin-portal/users/" + encodeURIComponent(user.id) + "/points", token, {
         method: "POST", body: JSON.stringify({ amount, reason: reason.trim() })
       });
-      setNotice("Granted " + result.amount.toLocaleString() + " points to " + result.member.email + ". New balance: " + result.balance.toLocaleString() + ".");
+      if (!result.transaction || Number(result.transaction.amount) !== amount) throw new Error("The API did not confirm a saved wallet transaction. Please check the member wallet before retrying.");
+      setNotice("DEPOSIT CONFIRMED — " + result.amount.toLocaleString() + " points added to " + result.member.email + ". Wallet balance: " + result.balance.toLocaleString() + ". Transaction: " + result.transaction.id);
       const [stats, memberData, auditData] = await Promise.all([
         api("/api/admin-portal/overview", token),
         api("/api/admin-portal/users?page=1&limit=25&search=" + encodeURIComponent(search), token),
