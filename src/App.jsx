@@ -152,14 +152,12 @@ export default function App() {
     finally { setBusy(false); }
   }
 
-  async function openConversation(conversation) {
-    setBusy(true); setError(""); setMessages([]); setSelectedConversation(conversation);
-    try {
-      const result = await api("/api/admin-portal/conversations/" + encodeURIComponent(conversation.id) + "/messages", token);
-      // Avoid applying a response for a thread the admin has already left.
-      setMessages(Array.isArray(result.messages) ? result.messages : []);
-    } catch (e) { setError(e.message); setSelectedConversation(null); }
-    finally { setBusy(false); }
+  function openConversation(conversation) {
+    // The selected-thread effect owns both the first history load and its
+    // subsequent polling, keeping all requests for this conversation serial.
+    setError("");
+    setMessages([]);
+    setSelectedConversation(conversation);
   }
 
   async function grantPoints(user) {
