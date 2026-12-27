@@ -100,18 +100,26 @@ export default function App() {
   useEffect(() => {
     if (!token || !historyMember || !selectedConversation) return;
     let stopped = false;
+    let requestInFlight = false;
+    const conversationId = selectedConversation.id;
     const refreshMessages = async () => {
+      if (stopped || requestInFlight) return;
+      requestInFlight = true;
       try {
-        const result = await api("/api/admin-portal/conversations/" + encodeURIComponent(selectedConversation.id) + "/messages?live=1", token);
-        if (!stopped) setMessages(result.messages || []);
+        const result = await api("/api/admin-portal/conversations/" + encodeURIComponent(conversationId) + "/messages?live=1", token);
+        if (!stopped && Array.isArray(result.messages)) setMessages(result.messages);
       } catch (e) {
         if (!stopped) setError(e.message);
+      } finally {
+        requestInFlight = false;
       }
     };
-    refreshMessages();
+    // Load once after the selected thread is committed, then poll serially. This
+    // prevents an older polling response from overwriting the first history load.
+    void refreshMessages();
     const intervalId = window.setInterval(refreshMessages, 2500);
     return () => { stopped = true; window.clearInterval(intervalId); };
-  }, [token, historyMember, selectedConversation]);
+  }, [token, historyMember, selectedConversation?.id]);
 
   useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/SEEN-ADMIN-PORTAL-/sw.js").catch(() => {}); }, []);
 
@@ -145,10 +153,11 @@ export default function App() {
   }
 
   async function openConversation(conversation) {
-    setBusy(true); setError(""); setSelectedConversation(conversation);
+    setBusy(true); setError(""); setMessages([]); setSelectedConversation(conversation);
     try {
       const result = await api("/api/admin-portal/conversations/" + encodeURIComponent(conversation.id) + "/messages", token);
-      setMessages(result.messages || []);
+      // Avoid applying a response for a thread the admin has already left.
+      setMessages(Array.isArray(result.messages) ? result.messages : []);
     } catch (e) { setError(e.message); setSelectedConversation(null); }
     finally { setBusy(false); }
   }
