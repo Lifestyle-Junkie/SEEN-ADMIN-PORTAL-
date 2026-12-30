@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, Bot, ShieldCheck, Users, Wallet, Settings, Search, LockKeyhole, Menu, RefreshCw, LogOut, MessageSquare } from "lucide-react";
+import { Activity, ArrowUpRight, Bot, ShieldCheck, Users, Wallet, Settings, Search, LockKeyhole, Menu, RefreshCw, LogOut, MessageSquare, Flag } from "lucide-react";
+import Reports from "./Reports.jsx";
 
 const API_BASE = (import.meta.env.VITE_SEEN_API_URL || "https://seen-api-production-58aa46fe.up.railway.app").replace(/\/$/, "");
 const emptyOverview = { total_users: "—", active_users: "—", disabled_users: "—", new_users_7d: "—", total_reviews: "—", total_matches: "—", active_memberships: "—", total_points_in_wallets: "—" };
@@ -40,6 +41,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("Sign in using your separate Admin Portal credentials.");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openReports, setOpenReports] = useState(0);
 
   const loadData = useCallback(async (activeToken) => {
     setBusy(true); setError("");
@@ -77,6 +79,17 @@ export default function App() {
   }, []);
 
   useEffect(() => { if (token) loadData(token); }, [token, loadData]);
+
+  // Keep the number on the Reports tab current while another section is open.
+  // The Reports section refreshes itself.
+  const signedIn = Boolean(admin);
+  useEffect(() => {
+    if (!token || !signedIn || section === "Reports") return;
+    const check = () => { if (!document.hidden) api("/api/admin-portal/reports", token).then(result => setOpenReports(result.openCount)).catch(() => {}); };
+    check();
+    const intervalId = window.setInterval(check, 60000);
+    return () => window.clearInterval(intervalId);
+  }, [token, signedIn, section]);
 
   // Refresh the selected conversation while its history modal is open so new messages
   // and demo-bot replies appear without manually closing and reopening the history.
@@ -314,8 +327,8 @@ export default function App() {
     localStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null); setUsers([]); setLogs([]);
   }
 
-  const nav = [["Overview", Activity], ["Members", Users], ["Points & Plans", Wallet], ["AI Monitor", Bot], ["Security Logs", ShieldCheck], ["Settings", Settings]];
-  const mobileNav = [["Overview", Activity, "Home"], ["Members", Users, "Members"], ["Messages", MessageSquare, "Messages"], ["Security Logs", ShieldCheck, "Audit"], ["Settings", Settings, "Settings"]];
+  const nav = [["Overview", Activity], ["Members", Users], ["Reports", Flag], ["Points & Plans", Wallet], ["AI Monitor", Bot], ["Security Logs", ShieldCheck], ["Settings", Settings]];
+  const mobileNav = [["Overview", Activity, "Home"], ["Members", Users, "Members"], ["Reports", Flag, "Reports"], ["Messages", MessageSquare, "Messages"], ["Security Logs", ShieldCheck, "Audit"], ["Settings", Settings, "Settings"]];
   const statCards = [["Total members", overview.total_users, Users], ["Active members", overview.active_users, Activity], ["Points in wallets", overview.total_points_in_wallets, Wallet], ["New members (7d)", overview.new_users_7d, Bot]];
 
   if (!admin && token) return <div className="login-shell">
@@ -346,8 +359,8 @@ export default function App() {
   return <div className="app-shell">
     <aside className="sidebar"><div className="brand"><div className="brand-mark">S</div><div><strong>SEEN</strong><span>ADMIN PORTAL</span></div></div>
       <div className="workspace-label">WORKSPACE</div>
-      {nav.map(([label, Icon])=><button key={label} className={`nav-item ${section===label?"active":""}`} onClick={()=>setSection(label)}><Icon size={18}/> {label}</button>)}
-      <nav className="mobile-tabbar" aria-label="Admin app navigation">{mobileNav.map(([label, Icon, shortLabel])=><button key={label} className={(section===label || (label==="Messages" && section==="Messages"))?"active":""} onClick={()=>{setSection(label);setMobileMenuOpen(false);}}><Icon size={19}/><span>{shortLabel}</span></button>)}</nav>
+      {nav.map(([label, Icon])=><button key={label} className={`nav-item ${section===label?"active":""}`} onClick={()=>setSection(label)}><Icon size={18}/> {label}{label==="Reports" && openReports>0 && <span className="nav-badge">{openReports}</span>}</button>)}
+      <nav className="mobile-tabbar" aria-label="Admin app navigation">{mobileNav.map(([label, Icon, shortLabel])=><button key={label} className={(section===label || (label==="Messages" && section==="Messages"))?"active":""} onClick={()=>{setSection(label);setMobileMenuOpen(false);}}><Icon size={19}/><span>{shortLabel}</span>{label==="Reports" && openReports>0 && <b className="nav-badge">{openReports}</b>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="secure-icon"><LockKeyhole size={16}/></div><div className="sidebar-account"><strong>{admin.role}</strong><span>{admin.username}</span><button type="button" className="sidebar-signout" onClick={signOut}><LogOut size={14}/> Sign out</button></div></div>
     </aside>
     <main className="main-area"><header className="topbar"><button className="mobile-menu" aria-label="More admin actions" aria-expanded={mobileMenuOpen} onClick={()=>setMobileMenuOpen(v=>!v)}><Menu size={20}/></button><div className="breadcrumb">SEEN <span>/</span> {section}</div><div className="top-actions"><button className="icon-button" onClick={()=>loadData(token)} title="Refresh"><RefreshCw size={18}/></button><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={18}/></button><div className="avatar">{admin.username[0].toUpperCase()}</div></div></header>
@@ -360,6 +373,7 @@ export default function App() {
           <div className="section-heading modules-heading"><div><h2>Additional metrics</h2><p>Membership, engagement, and review counts.</p></div></div>
           <div className="stats-grid">{[["Active subscriptions",overview.active_memberships],["Reviews",overview.total_reviews],["Matches",overview.total_matches],["Disabled accounts",overview.disabled_users]].map(([label,value])=><article className="stat-card" key={label}><div className="stat-top">{label}</div><div className="stat-value">{value}</div><div className="stat-note">Live Railway data</div></article>)}</div></>}
         {(section==="Members" || section==="Messages") && <><div className="section-heading"><div><h2>{section==="Messages"?"Member message history":"Member directory"}</h2><p>{section==="Messages"?"Choose a member to inspect their stored conversations.":"Search members and grant points directly to their SEEN wallets."}</p></div></div><form className="search-form" onSubmit={searchUsers}><input placeholder="Search display name, @username, or email…" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Filter account type" value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="all">All account types</option><option value="guest">Guest demo accounts</option><option value="registered">Registered accounts</option><option value="bot">Bot accounts</option></select><button className="primary-button"><Search size={16}/> Search</button></form><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Account type</th><th>Status</th><th>Joined</th><th>Points</th><th>Membership</th><th>Profile card</th><th>Messages</th><th>Account</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td className="member-profile-cell"><button type="button" className="member-name-button" onClick={(event)=>{event.stopPropagation();viewProfile(u);}} disabled={busy} title="Tap to open this member’s SEEN profile card"><span className="member-name-label">{u.display_name||u.username||"Unnamed member"}</span><span className="member-username">{u.username ? "@" + u.username : "No username yet"}</span><span className="member-open-hint">TAP TO OPEN PROFILE CARD ↗</span></button></td><td>{u.email}</td><td>{u.role}</td><td><span className={`account-type-pill ${u.account_type === "bot" ? "is-bot" : "is-user"}`}>{u.account_type === "bot" ? "Bot account" : "User account"}</span></td><td>{u.is_active?"Active":"Disabled"}</td><td>{new Date(u.created_at).toLocaleDateString()}</td><td><div className="points-actions"><button className="period-button" disabled={busy} onClick={()=>grantPoints(u)}>Grant <Wallet size={14}/></button><button className="period-button revoke-points-button" disabled={busy} onClick={()=>revokePoints(u)}>Revoke <LogOut size={13}/></button></div></td><td><div className="membership-cell"><div className="membership-current"><strong>{(u.membership_plan || "free").toUpperCase()}</strong><span className={u.membership_active ? "membership-status active" : "membership-status"}>{u.membership_active ? "Active" : u.membership_status === "active" ? "Expired" : "Free access"}</span><small>{u.membership_active ? (u.current_period_end ? "Ends " + new Date(u.current_period_end).toLocaleDateString() : "No expiry") : (u.current_period_end && u.membership_status === "active" ? "Ended " + new Date(u.current_period_end).toLocaleDateString() : "No paid access")}</small></div><div className="membership-actions"><button className="period-button" disabled={busy} onClick={()=>manageMembership(u)}>Grant / change <ShieldCheck size={14}/></button>{u.membership_status === "active" && u.membership_plan ? <button className="period-button revoke-membership-button" disabled={busy} onClick={()=>revokeMembership(u)}>Revoke <LogOut size={13}/></button> : null}</div></div></td><td><button className="period-button" disabled={busy} onClick={()=>viewProfile(u)}>View card <ArrowUpRight size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>viewMessageHistory(u)}>History <MessageSquare size={14}/></button></td><td><button className="period-button" disabled={busy} onClick={()=>deleteUser(u)}>Delete <ShieldCheck size={14}/></button></td></tr>)}</tbody></table></div></>}
+        {section==="Reports" && <Reports api={api} token={token} onProfile={viewProfile} onCount={setOpenReports}/>}
         {section==="Security Logs" && <><div className="section-heading"><div><h2>Admin audit log</h2><p>Recent admin audit log data.</p></div></div><div className="table-wrap"><table><thead><tr><th>Action</th><th>Actor</th><th>IP</th><th>Time</th></tr></thead><tbody>{logs.map(l=><tr key={l.id}><td>{l.action}</td><td>{l.actor_user_id}</td><td>{l.ip_address||"—"}</td><td>{new Date(l.created_at).toLocaleString()}</td></tr>)}</tbody></table></div></>}
         {section==="Points & Plans" && <div className="notice"><Wallet size={20}/><div><strong>Points and membership controls are available in the Member Directory.</strong><p>Search for a member, then use Grant points or Manage access. Every change is applied to the live SEEN account and recorded in Security Logs.</p><button className="primary-button" onClick={()=>setSection("Members")}>Open Member Directory <Users size={16}/></button></div></div>}
         {["AI Monitor","Settings"].includes(section) && <div className="notice"><Bot size={20}/><div><strong>This section is next in development</strong><p>Backend read endpoints and UI will be added before any privileged actions are enabled.</p></div></div>}
