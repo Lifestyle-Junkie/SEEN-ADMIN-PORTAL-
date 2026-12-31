@@ -152,13 +152,25 @@ button{min-height:40px}
 }
 @media(max-width:380px){.mobile-tabbar button span{font-size:8px}.stats-grid{gap:7px}.stat-card{padding:11px}.profile-detail-grid{grid-template-columns:1fr}}
 
-/* Mobile primary tabs + secondary hamburger actions */
-.mobile-more-menu{display:none}
+/* Phone menu: the same look as the desktop sidebar */
+.menu-backdrop{display:none}
 @media(max-width:700px){
-  .mobile-more-menu{display:grid;position:fixed;top:58px;left:12px;z-index:120;min-width:205px;padding:8px;background:#111824;border:1px solid #2a3a52;border-radius:13px;box-shadow:0 16px 50px #0009;gap:3px}
-  .mobile-more-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:#b8c7dd;border:0;border-radius:9px;padding:11px 12px;min-height:44px;font-size:12px}
-  .mobile-more-menu button:hover,.mobile-more-menu button:focus{background:#1a2a43;color:#a9c8ff}
+  .menu-backdrop{display:block;position:fixed;inset:0;z-index:200;background:rgba(2,5,12,.72);animation:menu-fade .18s ease-out}
+  .menu-drawer{display:flex;flex-direction:column;width:min(82vw,300px);height:100%;overflow-y:auto;overscroll-behavior:contain;padding:calc(22px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));border-right:1px solid #1b2230;background:#0b0f18;animation:menu-slide .22s ease-out}
+  .menu-drawer .brand{padding:0 0 28px 10px}
+  .menu-drawer .brand-mark{flex:none;width:38px;height:38px;border-radius:12px;font-size:21px}
+  .menu-drawer .brand strong{font-size:15px}.menu-drawer .brand span{font-size:9px}
+  .menu-drawer .nav-item{flex:none;min-height:48px;font-size:14px}
+  .menu-drawer .nav-item.active{border:1px solid #253b5f;background:#18253c}
+  .menu-close{display:grid;place-items:center;width:44px;height:44px;margin-left:auto;padding:0;border:0;border-radius:10px;background:transparent;color:#8e9bb0;cursor:pointer}
+  .menu-drawer .workspace-label{display:block}
+  .menu-drawer .sidebar-bottom{display:flex;flex:none}
+  .menu-drawer .sidebar-signout{min-height:44px;padding:0 14px;font-size:12px}
+  .menu-drawer button:focus-visible{outline:2px solid #78aaff;outline-offset:-2px}
 }
+@keyframes menu-slide{from{transform:translateX(-100%)}}
+@keyframes menu-fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.menu-backdrop,.menu-drawer{animation:none}}
 
 .account-type-pill{display:inline-flex;align-items:center;border:1px solid #2a3b54;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap;color:#a8c5f5;background:#142039}
 .account-type-pill.is-bot{color:#d3b6ff;background:#24183a;border-color:#4d3474}

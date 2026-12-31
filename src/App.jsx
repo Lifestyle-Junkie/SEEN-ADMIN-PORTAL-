@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, Bot, ShieldCheck, Users, Wallet, Settings, Search, LockKeyhole, Menu, RefreshCw, LogOut, MessageSquare, Flag } from "lucide-react";
+import { Activity, ArrowUpRight, Bot, ShieldCheck, Users, Wallet, Settings, Search, LockKeyhole, Menu, RefreshCw, LogOut, MessageSquare, Flag, X } from "lucide-react";
 import Reports from "./Reports.jsx";
 
 const API_BASE = (import.meta.env.VITE_SEEN_API_URL || "https://seen-api-production-58aa46fe.up.railway.app").replace(/\/$/, "");
@@ -90,6 +90,15 @@ export default function App() {
     const intervalId = window.setInterval(check, 60000);
     return () => window.clearInterval(intervalId);
   }, [token, signedIn, section]);
+
+  // While the phone menu is open, Escape closes it and the page behind stays still.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = event => { if (event.key === "Escape") setMobileMenuOpen(false); };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", onKey); };
+  }, [mobileMenuOpen]);
 
   // Refresh the selected conversation while its history modal is open so new messages
   // and demo-bot replies appear without manually closing and reopening the history.
@@ -324,7 +333,7 @@ export default function App() {
   }
 
   function signOut() {
-    localStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null); setUsers([]); setLogs([]);
+    localStorage.removeItem("seen_admin_portal_token"); setToken(""); setAdmin(null); setUsers([]); setLogs([]); setMobileMenuOpen(false);
   }
 
   const nav = [["Overview", Activity], ["Members", Users], ["Reports", Flag], ["Points & Plans", Wallet], ["AI Monitor", Bot], ["Security Logs", ShieldCheck], ["Settings", Settings]];
@@ -363,8 +372,15 @@ export default function App() {
       <nav className="mobile-tabbar" aria-label="Admin app navigation">{mobileNav.map(([label, Icon, shortLabel])=><button key={label} className={(section===label || (label==="Messages" && section==="Messages"))?"active":""} onClick={()=>{setSection(label);setMobileMenuOpen(false);}}><Icon size={19}/><span>{shortLabel}</span>{label==="Reports" && openReports>0 && <b className="nav-badge">{openReports}</b>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="secure-icon"><LockKeyhole size={16}/></div><div className="sidebar-account"><strong>{admin.role}</strong><span>{admin.username}</span><button type="button" className="sidebar-signout" onClick={signOut}><LogOut size={14}/> Sign out</button></div></div>
     </aside>
-    <main className="main-area"><header className="topbar"><button className="mobile-menu" aria-label="More admin actions" aria-expanded={mobileMenuOpen} onClick={()=>setMobileMenuOpen(v=>!v)}><Menu size={20}/></button><div className="breadcrumb">SEEN <span>/</span> {section}</div><div className="top-actions"><button className="icon-button" onClick={()=>loadData(token)} title="Refresh"><RefreshCw size={18}/></button><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={18}/></button><div className="avatar">{admin.username[0].toUpperCase()}</div></div></header>
-      {mobileMenuOpen && <div className="mobile-more-menu"><button onClick={()=>{setSection("Points & Plans");setMobileMenuOpen(false);}}><Wallet size={17}/> Points & Plans</button><button onClick={()=>{setSection("AI Monitor");setMobileMenuOpen(false);}}><Bot size={17}/> AI Monitor</button><button onClick={()=>{loadData(token);setMobileMenuOpen(false);}}><RefreshCw size={17}/> Refresh data</button><button onClick={signOut}><LogOut size={17}/> Sign out</button></div>}
+    <main className="main-area"><header className="topbar"><button className="mobile-menu" aria-label="Open menu" aria-expanded={mobileMenuOpen} onClick={()=>setMobileMenuOpen(v=>!v)}><Menu size={20}/></button><div className="breadcrumb">SEEN <span>/</span> {section}</div><div className="top-actions"><button className="icon-button" onClick={()=>loadData(token)} title="Refresh"><RefreshCw size={18}/></button><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={18}/></button><div className="avatar">{admin.username[0].toUpperCase()}</div></div></header>
+      {mobileMenuOpen && <div className="menu-backdrop" onClick={()=>setMobileMenuOpen(false)}>
+        <nav className="menu-drawer" role="dialog" aria-modal="true" aria-label="Admin menu" onClick={e=>e.stopPropagation()}>
+          <div className="brand"><div className="brand-mark">S</div><div><strong>SEEN</strong><span>ADMIN PORTAL</span></div><button type="button" className="menu-close" aria-label="Close menu" autoFocus onClick={()=>setMobileMenuOpen(false)}><X size={20}/></button></div>
+          <div className="workspace-label">WORKSPACE</div>
+          {nav.map(([label, Icon])=><button type="button" key={label} className={`nav-item ${section===label?"active":""}`} aria-current={section===label?"page":undefined} onClick={()=>{setSection(label);setMobileMenuOpen(false);}}><Icon size={18}/> {label}{label==="Reports" && openReports>0 && <span className="nav-badge">{openReports}</span>}</button>)}
+          <div className="sidebar-bottom"><div className="secure-icon"><LockKeyhole size={16}/></div><div className="sidebar-account"><strong>{admin.role}</strong><span>{admin.username}</span><button type="button" className="sidebar-signout" onClick={signOut}><LogOut size={14}/> Sign out</button></div></div>
+        </nav>
+      </div>}
       <section className="content"><div className="welcome-row"><div><div className="eyebrow">CONTROL CENTER</div><h1>{section==="Overview"?"Admin overview":section}</h1><p>Live data from the SEEN Railway backend.</p></div><div className="status-pill"><span className="status-dot online-dot"/> API connected <span className="status-divider"/> Admin</div></div>
         {error && <div className="error-message">{error}</div>}
         <div className="notice"><ShieldCheck size={20}/><div><strong>{notice}</strong><p>Separate Admin Portal authentication. Points grants are enabled and recorded in the admin audit log.</p></div></div>
